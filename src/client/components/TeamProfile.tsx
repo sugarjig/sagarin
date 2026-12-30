@@ -150,7 +150,7 @@ export const TeamProfile: React.FC<TeamProfileProps> = ({
               Projected games
             </h3>
             <p className="text-xs text-slate-400">
-              Standard feed projections. Location and feed-designated home team are shown separately.
+              Standard feed projections. Location and the feed-designated home/closer marker are shown separately.
             </p>
           </div>
           {predictions.length === 0 ? (
@@ -180,17 +180,17 @@ export const TeamProfile: React.FC<TeamProfileProps> = ({
                       </span>
                     </div>
                     <p className="mt-2 text-xs text-slate-400">
-                      Feed-designated home team: {feedHomeTeam || 'Not specified'}
+                      Feed-designated home/closer team: {feedHomeTeam || 'Not specified'}
                     </p>
                     <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-3">
                       <div>
-                        <dt className="text-slate-500">Standard spread</dt>
+                        <dt className="text-slate-500">{game.favoriteTeam} spread</dt>
                         <dd className="mt-0.5 font-mono font-semibold text-amber-300">
                           Favorite -{game.ratingSpread.toFixed(2)}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-slate-500">Win probability</dt>
+                        <dt className="text-slate-500">{game.favoriteTeam} win probability</dt>
                         <dd className="mt-0.5 font-mono font-semibold text-emerald-300">
                           {game.winProbability}%
                         </dd>

@@ -70,8 +70,65 @@ describe('team profiles', () => {
     expect(markup).toContain('vs. Top 30');
     expect(markup).toContain('Strong Recent');
     expect(markup).toContain('Standard feed projections');
-    expect(markup).toContain('Feed-designated home team');
+    expect(markup).toContain('Feed-designated home/closer team');
     expect(markup).toContain('Neutral site');
+  });
+
+  it('attributes the spread and win probability to the favorite on either team profile', () => {
+    const game = dataset.predictions.find(
+      (prediction) =>
+        prediction.favoriteTeam === 'Virginia Tech' && prediction.underdogTeam === 'Army West Point'
+    );
+    expect(game).toBeDefined();
+
+    for (const teamName of [game!.favoriteTeam, game!.underdogTeam]) {
+      const profile = getTeamProfileData(teamName, dataset.teams, [game!]);
+      const markup = renderToStaticMarkup(
+        <TeamProfile
+          teamName={teamName}
+          team={profile.team}
+          predictions={profile.predictions}
+          onBack={() => undefined}
+        />
+      );
+
+      expect(markup).toContain('Virginia Tech spread');
+      expect(markup).toContain('Virginia Tech win probability');
+      expect(markup).not.toContain('>Win probability</dt>');
+    }
+  });
+
+  it('labels the feed marker as home/closer and keeps the missing-marker fallback', () => {
+    const closebyGame = dataset.predictions.find(
+      (prediction) =>
+        prediction.favoriteTeam === 'Oregon' && prediction.underdogTeam === 'Houston' && prediction.locationType === 'C'
+    );
+    expect(closebyGame).toBeDefined();
+
+    const profile = getTeamProfileData('Houston', dataset.teams, [closebyGame!]);
+    const markup = renderToStaticMarkup(
+      <TeamProfile
+        teamName="Houston"
+        team={profile.team}
+        predictions={profile.predictions}
+        onBack={() => undefined}
+      />
+    );
+    expect(markup).toContain('Closeby');
+    expect(markup).toContain('Feed-designated home/closer team: Houston');
+    expect(markup).not.toContain('Feed-designated home team: Houston');
+
+    const noMarkerGame = { ...closebyGame!, favoriteHome: false, underdogHome: false };
+    const noMarkerProfile = getTeamProfileData('Houston', dataset.teams, [noMarkerGame]);
+    const noMarkerMarkup = renderToStaticMarkup(
+      <TeamProfile
+        teamName="Houston"
+        team={noMarkerProfile.team}
+        predictions={noMarkerProfile.predictions}
+        onBack={() => undefined}
+      />
+    );
+    expect(noMarkerMarkup).toContain('Feed-designated home/closer team: Not specified');
   });
 
   it('handles absent optional sub-models and a team missing after refresh', () => {
