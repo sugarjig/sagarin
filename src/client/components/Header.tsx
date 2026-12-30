@@ -5,8 +5,8 @@ import { RefreshCw, Trophy, Calendar, Home, CheckCircle2, AlertCircle } from 'lu
 interface HeaderProps {
   metadata: SagarinMetadata | null;
   cacheStatus: CacheStatus | null;
-  activeTab: 'ratings' | 'conferences' | 'predictions';
-  onTabChange: (tab: 'ratings' | 'conferences' | 'predictions') => void;
+  activeTab: 'ratings' | 'conferences' | 'predictions' | 'comparison';
+  onTabChange: (tab: 'ratings' | 'conferences' | 'predictions' | 'comparison') => void;
   onRefresh: () => void;
   isRefreshing: boolean;
   totalTeams: number;
@@ -125,6 +125,17 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <span>Matchup Predictions & Odds</span>
+          </button>
+
+          <button
+            onClick={() => onTabChange('comparison')}
+            className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap flex items-center gap-2 ${
+              activeTab === 'comparison'
+                ? 'bg-slate-800 text-amber-400 border border-slate-700 shadow-sm'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+            }`}
+          >
+            <span>Head-to-Head</span>
           </button>
         </div>
       </div>

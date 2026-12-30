@@ -13,6 +13,7 @@ import { RatingsTable } from './components/RatingsTable.js';
 import { getTeamProfileData, TeamProfile } from './components/TeamProfile.js';
 import { ConferencesTable } from './components/ConferencesTable.js';
 import { PredictionsTable } from './components/PredictionsTable.js';
+import { TeamComparison } from './components/TeamComparison.js';
 import { Trophy, TrendingUp, Flame, Calendar, AlertTriangle, Loader2 } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -23,7 +24,7 @@ export const App: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   // View state
-  const [activeTab, setActiveTab] = useState<'ratings' | 'conferences' | 'predictions'>('ratings');
+  const [activeTab, setActiveTab] = useState<'ratings' | 'conferences' | 'predictions' | 'comparison'>('ratings');
   const [search, setSearch] = useState<string>('');
   const [selectedConference, setSelectedConference] = useState<string>('ALL');
   const [selectedDivision, setSelectedDivision] = useState<string>('ALL');
@@ -31,6 +32,8 @@ export const App: React.FC = () => {
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
   const [showSubModels, setShowSubModels] = useState<boolean>(false);
   const [selectedTeamName, setSelectedTeamName] = useState<string | null>(null);
+  const [firstComparisonTeamName, setFirstComparisonTeamName] = useState<string | null>(null);
+  const [secondComparisonTeamName, setSecondComparisonTeamName] = useState<string | null>(null);
 
   // Load initial data
   const loadData = async () => {
@@ -89,7 +92,7 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleTabChange = (tab: 'ratings' | 'conferences' | 'predictions') => {
+  const handleTabChange = (tab: 'ratings' | 'conferences' | 'predictions' | 'comparison') => {
     setActiveTab(tab);
     setSelectedTeamName(null);
   };
@@ -352,6 +355,17 @@ export const App: React.FC = () => {
                 predictions={dataset.predictions}
                 experimentalPredictions={dataset.experimentalPredictions}
                 eigenvectorPredictions={dataset.eigenvectorPredictions}
+              />
+            )}
+
+            {/* Tab: Head-to-Head Comparison */}
+            {activeTab === 'comparison' && (
+              <TeamComparison
+                teams={dataset.teams}
+                firstTeamName={firstComparisonTeamName}
+                secondTeamName={secondComparisonTeamName}
+                onFirstTeamChange={setFirstComparisonTeamName}
+                onSecondTeamChange={setSecondComparisonTeamName}
               />
             )}
           </>

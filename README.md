@@ -21,6 +21,7 @@ This project scrapes and parses the fixed-width raw text data into structured JS
 - **Interactive Web Dashboard**:
   - **Team Leaderboard**: Instant client-side search, conference dropdown filter, division selector (All / FBS / FCS), and multi-column sorting.
   - **Team Profiles**: Select a team name to view its record, ratings, schedule strength, top-opponent records, sub-models, and standard projected games.
+  - **Head-to-Head Comparison**: Select two rated teams to compare their ratings, ranks, records, schedule strength, top-opponent records, and sub-models side by side.
   - **Sub-Model Insights**: Toggle columns to compare score-based (`PREDICTOR`) vs. momentum-based (`RECENT`) rankings.
   - **Conference Rankings View**: Ranked conference list comparing central mean and WIN50% strength.
   - **Matchup Predictions View**: Searchable list of weekly games with favorite/underdog odds, predicted spreads, and projected total points.
@@ -40,7 +41,7 @@ This project scrapes and parses the fixed-width raw text data into structured JS
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v18 or higher recommended)
+- [Node.js](https://nodejs.org/) (v22.22.2 or later in the 22.x line, v24.15.0 or later in the 24.x line, or v26 or higher)
 - `npm` (v9 or higher)
 
 ### Installation
