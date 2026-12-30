@@ -1,0 +1,10 @@
+node_modules
+dist
+data/sagarin-cache.json
+.DS_Store
+.idea
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+coverage
