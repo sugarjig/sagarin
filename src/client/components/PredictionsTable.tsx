@@ -6,12 +6,14 @@ interface PredictionsTableProps {
   predictions: GamePrediction[];
   experimentalPredictions: GamePrediction[];
   eigenvectorPredictions: EigenvectorPrediction[];
+  emptyMessage?: string;
 }
 
 export const PredictionsTable: React.FC<PredictionsTableProps> = ({
   predictions,
   experimentalPredictions,
   eigenvectorPredictions,
+  emptyMessage = 'No games match this team filter.',
 }) => {
   const [modelType, setModelType] = useState<'standard' | 'experimental' | 'eigenvector'>('standard');
   const [search, setSearch] = useState('');
@@ -27,6 +29,7 @@ export const PredictionsTable: React.FC<PredictionsTableProps> = ({
   const filteredStandard = filterGames(predictions);
   const filteredExperimental = filterGames(experimentalPredictions);
   const filteredEigen = filterGames(eigenvectorPredictions);
+  const currentEmptyMessage = search.trim() ? 'No games match your search.' : emptyMessage;
 
   return (
     <div className="space-y-4">
@@ -114,7 +117,13 @@ export const PredictionsTable: React.FC<PredictionsTableProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 bg-slate-900 font-mono text-xs">
-                {(modelType === 'standard' ? filteredStandard : filteredExperimental).map((game) => (
+                {(modelType === 'standard' ? filteredStandard : filteredExperimental).length === 0 ? (
+                  <tr>
+                    <td colSpan={11} className="px-6 py-10 text-center font-sans text-sm text-slate-500">
+                      {currentEmptyMessage}
+                    </td>
+                  </tr>
+                ) : (modelType === 'standard' ? filteredStandard : filteredExperimental).map((game) => (
                   <tr key={`${game.gameIndex}-${game.favoriteTeam}`} className="hover:bg-slate-800/60 transition-colors">
                     <td className="px-3 py-3 text-slate-500">#{game.gameIndex}</td>
                     
@@ -195,7 +204,13 @@ export const PredictionsTable: React.FC<PredictionsTableProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 bg-slate-900 font-mono text-xs">
-                {filteredEigen.map((game) => (
+                {filteredEigen.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-6 py-10 text-center font-sans text-sm text-slate-500">
+                      {currentEmptyMessage}
+                    </td>
+                  </tr>
+                ) : filteredEigen.map((game) => (
                   <tr key={`${game.gameIndex}-${game.favoriteTeam}`} className="hover:bg-slate-800/60 transition-colors">
                     <td className="px-4 py-3 text-slate-500">#{game.gameIndex}</td>
                     

@@ -1,12 +1,12 @@
 import React from 'react';
 import { SagarinMetadata, CacheStatus } from '../../shared/types.js';
-import { RefreshCw, Trophy, Calendar, Home, CheckCircle2, AlertCircle } from 'lucide-react';
+import { RefreshCw, Trophy, Calendar, Home, CheckCircle2, AlertCircle, Star } from 'lucide-react';
 
 interface HeaderProps {
   metadata: SagarinMetadata | null;
   cacheStatus: CacheStatus | null;
-  activeTab: 'ratings' | 'conferences' | 'predictions' | 'comparison';
-  onTabChange: (tab: 'ratings' | 'conferences' | 'predictions' | 'comparison') => void;
+  activeTab: 'ratings' | 'conferences' | 'predictions' | 'comparison' | 'watchlist';
+  onTabChange: (tab: 'ratings' | 'conferences' | 'predictions' | 'comparison' | 'watchlist') => void;
   onRefresh: () => void;
   isRefreshing: boolean;
   totalTeams: number;
@@ -136,6 +136,18 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <span>Head-to-Head</span>
+          </button>
+
+          <button
+            onClick={() => onTabChange('watchlist')}
+            className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap flex items-center gap-2 ${
+              activeTab === 'watchlist'
+                ? 'bg-slate-800 text-amber-400 border border-slate-700 shadow-sm'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+            }`}
+          >
+            <Star className="w-4 h-4" aria-hidden="true" />
+            <span>Watchlist</span>
           </button>
         </div>
       </div>

@@ -169,6 +169,8 @@ describe('team profiles', () => {
         sortOrder="asc"
         onSort={() => undefined}
         showSubModels={false}
+        favorites={[]}
+        onToggleFavorite={() => undefined}
         onSelectTeam={() => undefined}
       />
     );

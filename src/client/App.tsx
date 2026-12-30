@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import {
   SagarinDataset,
   CacheStatus,
@@ -14,7 +14,41 @@ import { getTeamProfileData, TeamProfile } from './components/TeamProfile.js';
 import { ConferencesTable } from './components/ConferencesTable.js';
 import { PredictionsTable } from './components/PredictionsTable.js';
 import { TeamComparison } from './components/TeamComparison.js';
+import { Watchlist } from './components/Watchlist.js';
 import { Trophy, TrendingUp, Flame, Calendar, AlertTriangle, Loader2 } from 'lucide-react';
+
+const FAVORITES_STORAGE_KEY = 'sagarin-favorites';
+
+const parseFavorites = (storedFavorites: string | null): string[] => {
+  if (!storedFavorites) return [];
+
+  try {
+    const parsedFavorites: unknown = JSON.parse(storedFavorites);
+    return Array.isArray(parsedFavorites)
+      ? [...new Set(parsedFavorites.filter((team): team is string => typeof team === 'string'))]
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+const loadFavorites = (): string[] => {
+  try {
+    return parseFavorites(window.localStorage.getItem(FAVORITES_STORAGE_KEY));
+  } catch {
+    return [];
+  }
+};
+
+const applyFavoriteChanges = (favorites: string[], changes: ReadonlyMap<string, boolean>): string[] => {
+  let nextFavorites = [...favorites];
+  changes.forEach((isFavorite, teamName) => {
+    nextFavorites = isFavorite
+      ? nextFavorites.includes(teamName) ? nextFavorites : [...nextFavorites, teamName]
+      : nextFavorites.filter((favorite) => favorite !== teamName);
+  });
+  return nextFavorites;
+};
 
 export const App: React.FC = () => {
   const [dataset, setDataset] = useState<SagarinDataset | null>(null);
@@ -24,7 +58,7 @@ export const App: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   // View state
-  const [activeTab, setActiveTab] = useState<'ratings' | 'conferences' | 'predictions' | 'comparison'>('ratings');
+  const [activeTab, setActiveTab] = useState<'ratings' | 'conferences' | 'predictions' | 'comparison' | 'watchlist'>('ratings');
   const [search, setSearch] = useState<string>('');
   const [selectedConference, setSelectedConference] = useState<string>('ALL');
   const [selectedDivision, setSelectedDivision] = useState<string>('ALL');
@@ -32,6 +66,10 @@ export const App: React.FC = () => {
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
   const [showSubModels, setShowSubModels] = useState<boolean>(false);
   const [selectedTeamName, setSelectedTeamName] = useState<string | null>(null);
+  const [profileReturnTab, setProfileReturnTab] = useState<'ratings' | 'watchlist'>('ratings');
+  const [favorites, setFavorites] = useState<string[]>(loadFavorites);
+  const [favoriteStorageError, setFavoriteStorageError] = useState<boolean>(false);
+  const pendingFavoriteChanges = useRef(new Map<string, boolean>());
   const [firstComparisonTeamName, setFirstComparisonTeamName] = useState<string | null>(null);
   const [secondComparisonTeamName, setSecondComparisonTeamName] = useState<string | null>(null);
 
@@ -53,6 +91,35 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     loadData();
+  }, []);
+
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== FAVORITES_STORAGE_KEY && event.key !== null) return;
+      try {
+        if (event.storageArea && event.storageArea !== window.localStorage) return;
+      } catch {
+        // Keep the event useful when storage is unavailable in this tab.
+      }
+
+      const storedFavorites = event.key === null ? [] : parseFavorites(event.newValue);
+      const nextFavorites = applyFavoriteChanges(storedFavorites, pendingFavoriteChanges.current);
+      if (pendingFavoriteChanges.current.size > 0) {
+        try {
+          window.localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(nextFavorites));
+          pendingFavoriteChanges.current.clear();
+          setFavoriteStorageError(false);
+        } catch {
+          setFavoriteStorageError(true);
+        }
+      } else {
+        setFavoriteStorageError(false);
+      }
+      setFavorites(nextFavorites);
+    };
+
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
   const handleRefresh = async () => {
@@ -92,9 +159,35 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleTabChange = (tab: 'ratings' | 'conferences' | 'predictions' | 'comparison') => {
+  const handleTabChange = (tab: 'ratings' | 'conferences' | 'predictions' | 'comparison' | 'watchlist') => {
     setActiveTab(tab);
     setSelectedTeamName(null);
+  };
+
+  const handleToggleFavorite = (teamName: string) => {
+    const isFavorite = !favorites.includes(teamName);
+    const localNextFavorites = applyFavoriteChanges(favorites, new Map([[teamName, isFavorite]]));
+    setFavorites(localNextFavorites);
+
+    try {
+      const storedFavorites = parseFavorites(window.localStorage.getItem(FAVORITES_STORAGE_KEY));
+      const reconciledFavorites = applyFavoriteChanges(storedFavorites, pendingFavoriteChanges.current);
+      const nextFavorites = applyFavoriteChanges(reconciledFavorites, new Map([[teamName, isFavorite]]));
+      window.localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(nextFavorites));
+      pendingFavoriteChanges.current.clear();
+      setFavorites(nextFavorites);
+      setFavoriteStorageError(false);
+    } catch {
+      pendingFavoriteChanges.current.set(teamName, isFavorite);
+      setFavorites(localNextFavorites);
+      setFavoriteStorageError(true);
+    }
+  };
+
+  const handleSelectTeam = (teamName: string, returnTab: 'ratings' | 'watchlist') => {
+    setProfileReturnTab(returnTab);
+    setSelectedTeamName(teamName);
+    setActiveTab('ratings');
   };
 
   // Distinct conference names
@@ -246,6 +339,11 @@ export const App: React.FC = () => {
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        {favoriteStorageError && (
+          <p role="alert" className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-300">
+            Favorites could not be saved in this browser. They will remain available until you leave this page.
+          </p>
+        )}
         {loading ? (
           <div className="flex flex-col items-center justify-center py-24 space-y-4">
             <Loader2 className="w-10 h-10 text-amber-500 animate-spin" />
@@ -313,7 +411,11 @@ export const App: React.FC = () => {
                   teamName={selectedTeamName}
                   team={teamProfile.team}
                   predictions={teamProfile.predictions}
-                  onBack={() => setSelectedTeamName(null)}
+                  backLabel={profileReturnTab === 'watchlist' ? 'Back to watchlist' : 'Back to ratings'}
+                  onBack={() => {
+                    setSelectedTeamName(null);
+                    setActiveTab(profileReturnTab);
+                  }}
                 />
               ) : (
                 <div className="space-y-4">
@@ -336,7 +438,9 @@ export const App: React.FC = () => {
                     sortOrder={sortOrder}
                     onSort={handleSort}
                     showSubModels={showSubModels}
-                    onSelectTeam={setSelectedTeamName}
+                    favorites={favorites}
+                    onToggleFavorite={handleToggleFavorite}
+                    onSelectTeam={(teamName) => handleSelectTeam(teamName, 'ratings')}
                   />
                 </div>
               )
@@ -366,6 +470,18 @@ export const App: React.FC = () => {
                 secondTeamName={secondComparisonTeamName}
                 onFirstTeamChange={setFirstComparisonTeamName}
                 onSecondTeamChange={setSecondComparisonTeamName}
+              />
+            )}
+
+            {activeTab === 'watchlist' && (
+              <Watchlist
+                favorites={favorites}
+                teams={dataset.teams}
+                predictions={dataset.predictions}
+                experimentalPredictions={dataset.experimentalPredictions}
+                eigenvectorPredictions={dataset.eigenvectorPredictions}
+                onToggleFavorite={handleToggleFavorite}
+                onSelectTeam={(teamName) => handleSelectTeam(teamName, 'watchlist')}
               />
             )}
           </>

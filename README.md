@@ -21,6 +21,7 @@ This project scrapes and parses the fixed-width raw text data into structured JS
 - **Interactive Web Dashboard**:
   - **Team Leaderboard**: Instant client-side search, conference dropdown filter, division selector (All / FBS / FCS), and multi-column sorting.
   - **Team Profiles**: Select a team name to view its record, ratings, schedule strength, top-opponent records, sub-models, and standard projected games.
+  - **Favorites & Watchlist**: Pin teams from the leaderboard, keep favorites in browser storage, and view their ratings and upcoming predictions across all models.
   - **Head-to-Head Comparison**: Select two rated teams to compare their ratings, ranks, records, schedule strength, top-opponent records, and sub-models side by side.
   - **Sub-Model Insights**: Toggle columns to compare score-based (`PREDICTOR`) vs. momentum-based (`RECENT`) rankings.
   - **Conference Rankings View**: Ranked conference list comparing central mean and WIN50% strength.

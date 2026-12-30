@@ -1,6 +1,6 @@
 import React from 'react';
 import { TeamRating, SortField, SortOrder } from '../../shared/types.js';
-import { ChevronUp, ChevronDown, ChevronsUpDown, ShieldAlert, Award } from 'lucide-react';
+import { ChevronUp, ChevronDown, ChevronsUpDown, ShieldAlert, Award, Star } from 'lucide-react';
 
 interface RatingsTableProps {
   teams: TeamRating[];
@@ -8,6 +8,8 @@ interface RatingsTableProps {
   sortOrder: SortOrder;
   onSort: (field: SortField) => void;
   showSubModels: boolean;
+  favorites: string[];
+  onToggleFavorite: (teamName: string) => void;
   onSelectTeam: (teamName: string) => void;
 }
 
@@ -17,6 +19,8 @@ export const RatingsTable: React.FC<RatingsTableProps> = ({
   sortOrder,
   onSort,
   showSubModels,
+  favorites,
+  onToggleFavorite,
   onSelectTeam,
 }) => {
   const renderSortIcon = (field: SortField) => {
@@ -179,6 +183,15 @@ export const RatingsTable: React.FC<RatingsTableProps> = ({
                           className="font-semibold text-white tracking-wide text-left hover:text-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-sm"
                         >
                           {t.team}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`${favorites.includes(t.team) ? 'Remove' : 'Add'} ${t.team} from favorites`}
+                          aria-pressed={favorites.includes(t.team)}
+                          onClick={() => onToggleFavorite(t.team)}
+                          className="rounded p-1 text-amber-400 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                        >
+                          <Star className="h-4 w-4" fill={favorites.includes(t.team) ? 'currentColor' : 'none'} aria-hidden="true" />
                         </button>
                         <span
                           className={`text-[10px] px-1.5 py-0.2 rounded font-mono font-medium ${

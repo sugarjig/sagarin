@@ -7,6 +7,7 @@ interface TeamProfileProps {
   team: TeamRating | undefined;
   predictions: GamePrediction[];
   onBack: () => void;
+  backLabel?: string;
 }
 
 export const getTeamProfileData = (
@@ -43,6 +44,7 @@ export const TeamProfile: React.FC<TeamProfileProps> = ({
   team,
   predictions,
   onBack,
+  backLabel = 'Back to ratings',
 }) => (
   <section className="space-y-4" aria-labelledby="team-profile-title">
     <button
@@ -51,7 +53,7 @@ export const TeamProfile: React.FC<TeamProfileProps> = ({
       className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
     >
       <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-      Back to ratings
+      {backLabel}
     </button>
 
     {!team ? (
