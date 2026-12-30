@@ -53,7 +53,7 @@ export function parseMetadata(text: string): SagarinMetadata {
  */
 export function parseTeamRatings(text: string): TeamRating[] {
   const teams: TeamRating[] = [];
-  const seenRanks = new Set<number>();
+  const seenTeams = new Set<string>();
 
   // Look for the main team table which occurs before "Conference Rankings" or "By Conference"
   const confRankIndex = text.indexOf('Conference Rankings');
@@ -71,11 +71,11 @@ export function parseTeamRatings(text: string): TeamRating[] {
     const match = line.match(teamLineRegex);
     if (!match) continue;
 
-    const rank = parseInt(match[1], 10);
-    if (seenRanks.has(rank)) continue; // avoid duplicate parses
-    seenRanks.add(rank);
-
     const team = match[2].trim();
+    if (seenTeams.has(team)) continue; // avoid duplicate parses
+    seenTeams.add(team);
+
+    const rank = parseInt(match[1], 10);
     const division = match[3].trim();
     const rating = parseFloat(match[4]);
     const wins = parseInt(match[5], 10);

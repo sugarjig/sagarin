@@ -69,6 +69,17 @@ describe('Sagarin Parser', () => {
     }
   });
 
+  it('handles tied team ranks without dropping teams', () => {
+    const tiedText = `
+   1  Team Alpha           A  = 100.00   10   0   70.00(   1)    0   0  |    0   0  |  100.00    1 |  100.00    1 |  100.00    1 |  100.00    1  CONF_A              (A)
+   1  Team Beta            A  = 100.00   10   0   70.00(   1)    0   0  |    0   0  |  100.00    1 |  100.00    1 |  100.00    1 |  100.00    1  CONF_B              (A)
+Conference Rankings
+`;
+    const teams = parseTeamRatings(tiedText);
+    expect(teams).toHaveLength(2);
+    expect(teams.map(t => t.team)).toEqual(['Team Alpha', 'Team Beta']);
+  });
+
   it('parses conference rankings accurately', () => {
     const conferences = parseConferenceRankings(sampleHtml);
     expect(conferences.length).toBeGreaterThanOrEqual(20);
