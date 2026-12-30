@@ -8,6 +8,7 @@ interface RatingsTableProps {
   sortOrder: SortOrder;
   onSort: (field: SortField) => void;
   showSubModels: boolean;
+  onSelectTeam: (teamName: string) => void;
 }
 
 export const RatingsTable: React.FC<RatingsTableProps> = ({
@@ -16,6 +17,7 @@ export const RatingsTable: React.FC<RatingsTableProps> = ({
   sortOrder,
   onSort,
   showSubModels,
+  onSelectTeam,
 }) => {
   const renderSortIcon = (field: SortField) => {
     if (sortBy !== field) {
@@ -170,9 +172,14 @@ export const RatingsTable: React.FC<RatingsTableProps> = ({
                     {/* Team Name */}
                     <td className="px-3 py-2.5 whitespace-nowrap">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-white tracking-wide">
+                        <button
+                          type="button"
+                          aria-label={`View ${t.team} team profile`}
+                          onClick={() => onSelectTeam(t.team)}
+                          className="font-semibold text-white tracking-wide text-left hover:text-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-sm"
+                        >
                           {t.team}
-                        </span>
+                        </button>
                         <span
                           className={`text-[10px] px-1.5 py-0.2 rounded font-mono font-medium ${
                             t.division === 'A'

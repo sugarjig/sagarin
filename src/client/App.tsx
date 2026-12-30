@@ -4,16 +4,16 @@ import {
   CacheStatus,
   SortField,
   SortOrder,
-  TeamRating,
 } from '../shared/types.js';
 import { fetchAllData, refreshRatings } from './services/api.js';
 import { Header } from './components/Header.js';
 import { StatCard } from './components/StatCard.js';
 import { SearchFilterBar } from './components/SearchFilterBar.js';
 import { RatingsTable } from './components/RatingsTable.js';
+import { getTeamProfileData, TeamProfile } from './components/TeamProfile.js';
 import { ConferencesTable } from './components/ConferencesTable.js';
 import { PredictionsTable } from './components/PredictionsTable.js';
-import { Trophy, TrendingUp, Flame, Calendar, Award, AlertTriangle, Loader2 } from 'lucide-react';
+import { Trophy, TrendingUp, Flame, Calendar, AlertTriangle, Loader2 } from 'lucide-react';
 
 export const App: React.FC = () => {
   const [dataset, setDataset] = useState<SagarinDataset | null>(null);
@@ -30,6 +30,7 @@ export const App: React.FC = () => {
   const [sortBy, setSortBy] = useState<SortField>('rank');
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
   const [showSubModels, setShowSubModels] = useState<boolean>(false);
+  const [selectedTeamName, setSelectedTeamName] = useState<string | null>(null);
 
   // Load initial data
   const loadData = async () => {
@@ -86,6 +87,11 @@ export const App: React.FC = () => {
         setSortOrder('asc');
       }
     }
+  };
+
+  const handleTabChange = (tab: 'ratings' | 'conferences' | 'predictions') => {
+    setActiveTab(tab);
+    setSelectedTeamName(null);
   };
 
   // Distinct conference names
@@ -218,6 +224,9 @@ export const App: React.FC = () => {
   }, [dataset]);
 
   const topConference = dataset?.conferences?.[0];
+  const teamProfile = selectedTeamName && dataset
+    ? getTeamProfileData(selectedTeamName, dataset.teams, dataset.predictions)
+    : null;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-amber-500 selection:text-slate-950">
@@ -226,7 +235,7 @@ export const App: React.FC = () => {
         metadata={dataset?.metadata || null}
         cacheStatus={cacheStatus}
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={handleTabChange}
         onRefresh={handleRefresh}
         isRefreshing={isRefreshing}
         totalTeams={dataset?.teams?.filter((t) => t.team !== '***UNRATED***').length || 0}
@@ -296,28 +305,38 @@ export const App: React.FC = () => {
 
             {/* Tab: Ratings Table */}
             {activeTab === 'ratings' && (
-              <div className="space-y-4">
-                <SearchFilterBar
-                  search={search}
-                  onSearchChange={setSearch}
-                  selectedConference={selectedConference}
-                  onConferenceChange={setSelectedConference}
-                  conferences={conferencesList}
-                  selectedDivision={selectedDivision}
-                  onDivisionChange={setSelectedDivision}
-                  showSubModels={showSubModels}
-                  onToggleSubModels={() => setShowSubModels(!showSubModels)}
-                  resultsCount={filteredTeams.length}
+              teamProfile && selectedTeamName ? (
+                <TeamProfile
+                  teamName={selectedTeamName}
+                  team={teamProfile.team}
+                  predictions={teamProfile.predictions}
+                  onBack={() => setSelectedTeamName(null)}
                 />
+              ) : (
+                <div className="space-y-4">
+                  <SearchFilterBar
+                    search={search}
+                    onSearchChange={setSearch}
+                    selectedConference={selectedConference}
+                    onConferenceChange={setSelectedConference}
+                    conferences={conferencesList}
+                    selectedDivision={selectedDivision}
+                    onDivisionChange={setSelectedDivision}
+                    showSubModels={showSubModels}
+                    onToggleSubModels={() => setShowSubModels(!showSubModels)}
+                    resultsCount={filteredTeams.length}
+                  />
 
-                <RatingsTable
-                  teams={filteredTeams}
-                  sortBy={sortBy}
-                  sortOrder={sortOrder}
-                  onSort={handleSort}
-                  showSubModels={showSubModels}
-                />
-              </div>
+                  <RatingsTable
+                    teams={filteredTeams}
+                    sortBy={sortBy}
+                    sortOrder={sortOrder}
+                    onSort={handleSort}
+                    showSubModels={showSubModels}
+                    onSelectTeam={setSelectedTeamName}
+                  />
+                </div>
+              )
             )}
 
             {/* Tab: Conference Standings */}

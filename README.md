@@ -20,6 +20,7 @@ This project scrapes and parses the fixed-width raw text data into structured JS
 - **RESTful API**: Clean JSON endpoints supporting filtering, searching, and sorting.
 - **Interactive Web Dashboard**:
   - **Team Leaderboard**: Instant client-side search, conference dropdown filter, division selector (All / FBS / FCS), and multi-column sorting.
+  - **Team Profiles**: Select a team name to view its record, ratings, schedule strength, top-opponent records, sub-models, and standard projected games.
   - **Sub-Model Insights**: Toggle columns to compare score-based (`PREDICTOR`) vs. momentum-based (`RECENT`) rankings.
   - **Conference Rankings View**: Ranked conference list comparing central mean and WIN50% strength.
   - **Matchup Predictions View**: Searchable list of weekly games with favorite/underdog odds, predicted spreads, and projected total points.

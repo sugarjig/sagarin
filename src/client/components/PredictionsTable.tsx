@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { GamePrediction, EigenvectorPrediction } from '../../shared/types.js';
-import { Binary, Sparkles, SlidersHorizontal, Search, Home } from 'lucide-react';
+import { Sparkles, Search, Home } from 'lucide-react';
 
 interface PredictionsTableProps {
   predictions: GamePrediction[];
