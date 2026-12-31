@@ -84,6 +84,18 @@ export interface SagarinDataset {
   eigenvectorPredictions: EigenvectorPrediction[];
 }
 
+export interface RankingSnapshot {
+  seasonYear: number;
+  weekNumber: number;
+  throughDate: string;
+  fetchedAt: string;
+  teams: Array<Pick<TeamRating, 'team' | 'rank' | 'rating'>>;
+}
+
+export interface RankingTrendsResponse {
+  snapshots: RankingSnapshot[];
+}
+
 export interface CacheStatus {
   isCached: boolean;
   lastFetchedAt: string | null;

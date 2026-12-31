@@ -1,8 +1,8 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { CacheManager, defaultCacheManager } from './cache.js';
+import { CacheManager, getDefaultCacheManager } from './cache.js';
 import { TeamRating, SortField, SortOrder } from '../shared/types.js';
 
-export function createApiRouter(cacheManager: CacheManager = defaultCacheManager): Router {
+export function createApiRouter(cacheManager: CacheManager = getDefaultCacheManager()): Router {
   const router = Router();
 
   /**
@@ -97,6 +97,17 @@ export function createApiRouter(cacheManager: CacheManager = defaultCacheManager
   router.get('/status', (_req: Request, res: Response) => {
     const status = cacheManager.getCacheStatus();
     res.json(status);
+  });
+
+  // GET /api/trends - returns persisted weekly team ranking snapshots
+  router.get('/trends', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const seasonValue = typeof req.query.seasonYear === 'string' ? Number(req.query.seasonYear) : undefined;
+      const seasonYear = Number.isInteger(seasonValue) && seasonValue! > 0 ? seasonValue : undefined;
+      res.json({ snapshots: await cacheManager.getRankingSnapshots(seasonYear) });
+    } catch (error) {
+      next(error);
+    }
   });
 
   // POST /api/refresh - forces fresh fetch and cache update

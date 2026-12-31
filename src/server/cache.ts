@@ -1,12 +1,15 @@
 import fs from 'fs/promises';
 import fsSync from 'fs';
 import path from 'path';
-import { SagarinDataset, CacheStatus } from '../shared/types.js';
+import { SagarinDataset, CacheStatus, RankingSnapshot } from '../shared/types.js';
 import { fetchSagarinRawHtml, FetchOptions } from './fetcher.js';
 import { parseSagarinText } from './parser.js';
+import { RankingSnapshotStore } from './snapshotStore.js';
 
 export interface CacheOptions {
   cacheFilePath?: string;
+  snapshotFilePath?: string;
+  snapshotStore?: RankingSnapshotStore;
   ttlSeconds?: number;
   fetchOptions?: FetchOptions;
 }
@@ -18,19 +21,34 @@ interface SerializedCache {
   dataset: SagarinDataset;
 }
 
+interface PendingSnapshot {
+  dataset: SagarinDataset;
+  fetchedAt: string;
+}
+
 export class CacheManager {
   private cacheFilePath: string;
   private ttlSeconds: number;
   private fetchOptions?: FetchOptions;
   private memoryCache: SerializedCache | null = null;
+  private snapshotStore: RankingSnapshotStore;
+  private historyReady: Promise<void> = Promise.resolve();
+  private pendingSnapshots = new Map<string, PendingSnapshot>();
+  private snapshotWriteQueue: Promise<void> = Promise.resolve();
 
   constructor(options: CacheOptions = {}) {
     this.cacheFilePath = options.cacheFilePath || path.resolve(process.cwd(), 'data/sagarin-cache.json');
     this.ttlSeconds = options.ttlSeconds ?? (24 * 60 * 60); // 24 hours default
     this.fetchOptions = options.fetchOptions;
+    this.snapshotStore = options.snapshotStore ?? new RankingSnapshotStore(
+      options.snapshotFilePath || path.resolve(path.dirname(this.cacheFilePath), 'ranking-snapshots.json')
+    );
 
     // Load disk cache synchronously on init if available
     this.loadFromDiskSync();
+    if (this.memoryCache) {
+      this.historyReady = this.recordSnapshot(this.memoryCache.dataset, this.memoryCache.cachedAt);
+    }
   }
 
   private loadFromDiskSync(): void {
@@ -55,6 +73,46 @@ export class CacheManager {
     } catch (err) {
       console.error('Failed to write cache to disk:', err);
     }
+  }
+
+  private snapshotKey(dataset: SagarinDataset): string | null {
+    const { seasonYear, weekNumber } = dataset?.metadata ?? {};
+    if (!Number.isInteger(seasonYear) || seasonYear <= 0 || !Number.isInteger(weekNumber) || weekNumber <= 0) {
+      return null;
+    }
+    return `${seasonYear}-${weekNumber}`;
+  }
+
+  private async recordSnapshot(dataset: SagarinDataset, fetchedAt: string): Promise<void> {
+    const key = this.snapshotKey(dataset);
+    if (key) {
+      const current = this.pendingSnapshots.get(key);
+      if (!current || Date.parse(current.fetchedAt) <= Date.parse(fetchedAt)) {
+        this.pendingSnapshots.set(key, { dataset, fetchedAt });
+      }
+    }
+    await this.retryPendingSnapshots();
+  }
+
+  private retryPendingSnapshots(): Promise<void> {
+    const write = this.snapshotWriteQueue.then(async () => {
+      for (const [key, snapshot] of this.pendingSnapshots) {
+        try {
+          await this.snapshotStore.upsert(snapshot.dataset, snapshot.fetchedAt);
+          if (this.pendingSnapshots.get(key) === snapshot) this.pendingSnapshots.delete(key);
+        } catch (error) {
+          console.error('Failed to persist ranking snapshot:', error);
+        }
+      }
+    });
+    this.snapshotWriteQueue = write.catch(() => undefined);
+    return write;
+  }
+
+  public async getRankingSnapshots(seasonYear?: number): Promise<RankingSnapshot[]> {
+    await this.historyReady;
+    await this.retryPendingSnapshots();
+    return this.snapshotStore.getSnapshots(seasonYear);
   }
 
   public isCacheValid(): boolean {
@@ -102,6 +160,7 @@ export class CacheManager {
 
     this.memoryCache = serialized;
     await this.saveToDisk(serialized);
+    await this.recordSnapshot(dataset, serialized.cachedAt);
 
     return {
       dataset,
@@ -115,6 +174,7 @@ export class CacheManager {
    */
   public async getDataset(forceRefresh = false): Promise<{ dataset: SagarinDataset; fromCache: boolean; cacheStatus: CacheStatus }> {
     if (!forceRefresh && this.isCacheValid() && this.memoryCache) {
+      await this.retryPendingSnapshots();
       return {
         dataset: this.memoryCache.dataset,
         fromCache: true,
@@ -160,5 +220,9 @@ export class CacheManager {
   }
 }
 
-// Global default cache manager singleton
-export const defaultCacheManager = new CacheManager();
+let defaultCacheManager: CacheManager | null = null;
+
+export const getDefaultCacheManager = (): CacheManager => {
+  if (!defaultCacheManager) defaultCacheManager = new CacheManager();
+  return defaultCacheManager;
+};

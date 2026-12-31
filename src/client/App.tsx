@@ -15,6 +15,7 @@ import { ConferencesTable } from './components/ConferencesTable.js';
 import { PredictionsTable } from './components/PredictionsTable.js';
 import { TeamComparison } from './components/TeamComparison.js';
 import { Watchlist } from './components/Watchlist.js';
+import { RankingTrends } from './components/RankingTrends.js';
 import { Trophy, TrendingUp, Flame, Calendar, AlertTriangle, Loader2 } from 'lucide-react';
 
 const FAVORITES_STORAGE_KEY = 'sagarin-favorites';
@@ -55,10 +56,11 @@ export const App: React.FC = () => {
   const [cacheStatus, setCacheStatus] = useState<CacheStatus | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [trendsRefreshKey, setTrendsRefreshKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   // View state
-  const [activeTab, setActiveTab] = useState<'ratings' | 'conferences' | 'predictions' | 'comparison' | 'watchlist'>('ratings');
+  const [activeTab, setActiveTab] = useState<'ratings' | 'conferences' | 'predictions' | 'comparison' | 'watchlist' | 'trends'>('ratings');
   const [search, setSearch] = useState<string>('');
   const [selectedConference, setSelectedConference] = useState<string>('ALL');
   const [selectedDivision, setSelectedDivision] = useState<string>('ALL');
@@ -127,6 +129,7 @@ export const App: React.FC = () => {
       setIsRefreshing(true);
       const res = await refreshRatings();
       setCacheStatus(res.cacheStatus);
+      setTrendsRefreshKey((key) => key + 1);
       // Reload full data
       await loadData();
     } catch (err: any) {
@@ -159,7 +162,7 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleTabChange = (tab: 'ratings' | 'conferences' | 'predictions' | 'comparison' | 'watchlist') => {
+  const handleTabChange = (tab: 'ratings' | 'conferences' | 'predictions' | 'comparison' | 'watchlist' | 'trends') => {
     setActiveTab(tab);
     setSelectedTeamName(null);
   };
@@ -344,7 +347,9 @@ export const App: React.FC = () => {
             Favorites could not be saved in this browser. They will remain available until you leave this page.
           </p>
         )}
-        {loading ? (
+        {activeTab === 'trends' ? (
+          <RankingTrends refreshKey={trendsRefreshKey} />
+        ) : loading ? (
           <div className="flex flex-col items-center justify-center py-24 space-y-4">
             <Loader2 className="w-10 h-10 text-amber-500 animate-spin" />
             <p className="text-slate-400 font-medium text-sm">
@@ -484,6 +489,7 @@ export const App: React.FC = () => {
                 onSelectTeam={(teamName) => handleSelectTeam(teamName, 'watchlist')}
               />
             )}
+
           </>
         ) : null}
       </main>

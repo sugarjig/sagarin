@@ -1,6 +1,9 @@
 node_modules
 dist
 data/sagarin-cache.json
+data/ranking-snapshots.json
+data/ranking-snapshots.json.lock/
+data/ranking-snapshots.json.*.tmp
 .DS_Store
 .idea
 *.local

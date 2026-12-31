@@ -1,12 +1,12 @@
 import React from 'react';
 import { SagarinMetadata, CacheStatus } from '../../shared/types.js';
-import { RefreshCw, Trophy, Calendar, Home, CheckCircle2, AlertCircle, Star } from 'lucide-react';
+import { RefreshCw, Trophy, Calendar, Home, CheckCircle2, AlertCircle, Star, TrendingUp } from 'lucide-react';
 
 interface HeaderProps {
   metadata: SagarinMetadata | null;
   cacheStatus: CacheStatus | null;
-  activeTab: 'ratings' | 'conferences' | 'predictions' | 'comparison' | 'watchlist';
-  onTabChange: (tab: 'ratings' | 'conferences' | 'predictions' | 'comparison' | 'watchlist') => void;
+  activeTab: 'ratings' | 'conferences' | 'predictions' | 'comparison' | 'watchlist' | 'trends';
+  onTabChange: (tab: 'ratings' | 'conferences' | 'predictions' | 'comparison' | 'watchlist' | 'trends') => void;
   onRefresh: () => void;
   isRefreshing: boolean;
   totalTeams: number;
@@ -148,6 +148,17 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <Star className="w-4 h-4" aria-hidden="true" />
             <span>Watchlist</span>
+          </button>
+          <button
+            onClick={() => onTabChange('trends')}
+            className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap flex items-center gap-2 ${
+              activeTab === 'trends'
+                ? 'bg-slate-800 text-amber-400 border border-slate-700 shadow-sm'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+            }`}
+          >
+            <TrendingUp className="w-4 h-4" aria-hidden="true" />
+            <span>Ranking Trends</span>
           </button>
         </div>
       </div>

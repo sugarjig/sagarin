@@ -6,9 +6,17 @@ import {
   ConferenceRanking,
   GamePrediction,
   EigenvectorPrediction,
+  RankingTrendsResponse,
 } from '../../shared/types.js';
 
 const API_BASE = '/api';
+
+export async function fetchRankingSnapshots(): Promise<RankingTrendsResponse['snapshots']> {
+  const res = await fetch(`${API_BASE}/trends`);
+  if (!res.ok) throw new Error('Failed to fetch ranking trends');
+  const body: RankingTrendsResponse = await res.json();
+  return body.snapshots;
+}
 
 export async function fetchStatus(): Promise<CacheStatus> {
   const res = await fetch(`${API_BASE}/status`);

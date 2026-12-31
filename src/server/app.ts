@@ -3,7 +3,7 @@ import cors from 'cors';
 import path from 'path';
 import fs from 'fs';
 import { createApiRouter } from './routes.js';
-import { CacheManager, defaultCacheManager } from './cache.js';
+import { CacheManager, getDefaultCacheManager } from './cache.js';
 
 export interface AppOptions {
   cacheManager?: CacheManager;
@@ -12,7 +12,7 @@ export interface AppOptions {
 
 export function createApp(options: AppOptions = {}): Express {
   const app = express();
-  const cacheManager = options.cacheManager || defaultCacheManager;
+  const cacheManager = options.cacheManager || getDefaultCacheManager();
   const clientDist = options.clientDistPath || path.resolve(process.cwd(), 'dist/client');
 
   // Middleware

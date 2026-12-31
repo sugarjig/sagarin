@@ -5,9 +5,11 @@ import path from 'path';
 import { createApp } from '../src/server/app.js';
 import { CacheManager } from '../src/server/cache.js';
 import { parseSagarinText } from '../src/server/parser.js';
+import { RankingSnapshotStore } from '../src/server/snapshotStore.js';
 
 describe('Sagarin REST API', () => {
   const testCachePath = path.resolve(__dirname, 'fixtures/api-test-cache.json');
+  const testHistoryPath = path.resolve(__dirname, 'fixtures/api-test-ranking-snapshots.json');
   const sampleHtml = fs.readFileSync(path.resolve(__dirname, 'fixtures/sample-sagarin.htm'), 'utf-8');
   const sampleDataset = parseSagarinText(sampleHtml);
 
@@ -15,8 +17,17 @@ describe('Sagarin REST API', () => {
   let app: any;
 
   beforeAll(async () => {
+    if (fs.existsSync(testCachePath)) fs.unlinkSync(testCachePath);
+    if (fs.existsSync(testHistoryPath)) fs.unlinkSync(testHistoryPath);
+    const snapshotStore = new RankingSnapshotStore(testHistoryPath);
+    await snapshotStore.upsert(sampleDataset, '2026-12-30T12:00:00.000Z');
+    await snapshotStore.upsert({
+      ...sampleDataset,
+      metadata: { ...sampleDataset.metadata, seasonYear: 2025, weekNumber: 18 },
+    }, '2025-12-30T12:00:00.000Z');
     cacheManager = new CacheManager({
       cacheFilePath: testCachePath,
+      snapshotStore,
       ttlSeconds: 3600,
     });
     await cacheManager.setDataset(sampleDataset);
@@ -27,6 +38,7 @@ describe('Sagarin REST API', () => {
     if (fs.existsSync(testCachePath)) {
       fs.unlinkSync(testCachePath);
     }
+    if (fs.existsSync(testHistoryPath)) fs.unlinkSync(testHistoryPath);
   });
 
   it('GET /api/status returns cache metadata and status', async () => {
@@ -94,5 +106,18 @@ describe('Sagarin REST API', () => {
     expect(res.body.predictions.length).toBeGreaterThan(0);
     expect(res.body.experimentalPredictions.length).toBeGreaterThan(0);
     expect(res.body.eigenvectorPredictions.length).toBeGreaterThan(0);
+  });
+
+  it('GET /api/trends returns persisted snapshots and filters by season', async () => {
+    const allSeasons = await request(app).get('/api/trends');
+    expect(allSeasons.status).toBe(200);
+    expect(allSeasons.body.snapshots.map((snapshot: any) => snapshot.seasonYear)).toEqual([2026, 2025]);
+    expect(allSeasons.body.snapshots[0].teams[0]).toHaveProperty('rank');
+    expect(allSeasons.body.snapshots[0].teams[0]).toHaveProperty('rating');
+
+    const oneSeason = await request(app).get('/api/trends?seasonYear=2025');
+    expect(oneSeason.status).toBe(200);
+    expect(oneSeason.body.snapshots).toHaveLength(1);
+    expect(oneSeason.body.snapshots[0].seasonYear).toBe(2025);
   });
 });

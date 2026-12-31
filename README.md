@@ -17,12 +17,15 @@ This project scrapes and parses the fixed-width raw text data into structured JS
   - Automatically caches parsed data to `data/sagarin-cache.json` with a 24-hour TTL to avoid unnecessary scraping.
   - Transparent fallback to stale cache if the upstream Sagarin website is temporarily unreachable.
   - Instant on-demand cache refresh via UI button or `POST /api/refresh`.
+- **Ranking Trends**: Stores weekly team rank and rating snapshots in `data/ranking-snapshots.json` and charts them by season and team. Snapshots are recorded when the server successfully fetches a valid season/week; history is not scheduled, so weeks when the server does not fetch data cannot be reconstructed.
+  - The history file is generated per installation and ignored by Git. A feed must contain at least 90% of its declared team count and, when replacing a saved week, must include every team in that saved snapshot; incomplete replacements are rejected to avoid erasing history. Failed writes are kept in memory and retried on cache hits, history reads, and later refreshes, but a process restart before a retry succeeds can lose that pending snapshot. Writes use an atomic file lock; if a process crashes and leaves a `.lock` directory, confirm no server is writing before removing it to resume collection.
 - **RESTful API**: Clean JSON endpoints supporting filtering, searching, and sorting.
 - **Interactive Web Dashboard**:
   - **Team Leaderboard**: Instant client-side search, conference dropdown filter, division selector (All / FBS / FCS), and multi-column sorting.
   - **Team Profiles**: Select a team name to view its record, ratings, schedule strength, top-opponent records, sub-models, and standard projected games.
   - **Favorites & Watchlist**: Pin teams from the leaderboard, keep favorites in browser storage, and view their ratings and upcoming predictions across all models.
   - **Head-to-Head Comparison**: Select two rated teams to compare their ratings, ranks, records, schedule strength, top-opponent records, and sub-models side by side.
+  - **Ranking Trends**: Review each team’s rank and rating history with accessible charts and a weekly data table; gaps are shown when weeks or team ratings are missing.
   - **Sub-Model Insights**: Toggle columns to compare score-based (`PREDICTOR`) vs. momentum-based (`RECENT`) rankings.
   - **Conference Rankings View**: Ranked conference list comparing central mean and WIN50% strength.
   - **Matchup Predictions View**: Searchable list of weekly games with favorite/underdog odds, predicted spreads, and projected total points.
@@ -136,6 +139,14 @@ Returns metadata regarding the cached dataset, last fetch timestamp, TTL expirat
 curl "http://localhost:3000/api/status"
 ```
 
+### `GET /api/trends`
+Returns persisted weekly team rank and rating snapshots across seasons. Optionally filter by `seasonYear`.
+
+**Example Request:**
+```bash
+curl "http://localhost:3000/api/trends?seasonYear=2026"
+```
+
 ### `POST /api/refresh`
 Forces an immediate re-fetch and parse from `sagarin.com`, updating the on-disk cache.
 
@@ -167,7 +178,8 @@ npm run test:watch
 ```
 sagarin/
 ├── data/
-│   └── sagarin-cache.json      # Generated file-based JSON cache
+│   ├── sagarin-cache.json      # Generated file-based JSON cache
+│   └── ranking-snapshots.json  # Persisted weekly rank and rating history
 ├── src/
 │   ├── shared/
 │   │   └── types.ts            # Shared TypeScript contracts and interfaces
@@ -177,6 +189,7 @@ sagarin/
 │   │   ├── routes.ts           # REST API route handlers
 │   │   ├── fetcher.ts          # HTTP data retrieval with timeouts & error handling
 │   │   ├── parser.ts           # Fixed-width text parsing & tokenization
+│   │   ├── snapshotStore.ts    # Durable weekly ranking history
 │   │   └── cache.ts            # File-based caching and TTL management
 │   └── client/
 │       ├── main.tsx            # React application entrypoint
@@ -186,6 +199,7 @@ sagarin/
 │       │   └── api.ts          # Client API fetch service
 │       └── components/
 │           ├── Header.tsx           # Status bar, metadata & refresh button
+│           ├── RankingTrends.tsx    # Season and team history charts and table
 │           ├── RatingsTable.tsx     # Team rankings table with sort & filter
 │           ├── ConferencesTable.tsx # Conference standings table
 │           ├── PredictionsTable.tsx # Matchup spreads & totals table
@@ -196,6 +210,8 @@ sagarin/
 │   │   └── sample-sagarin.htm  # Offline HTML fixture for testing
 │   ├── parser.test.ts          # Parser unit tests
 │   ├── cache.test.ts           # Cache manager unit tests
+│   ├── snapshot-store.test.ts  # Ranking snapshot persistence tests
+│   ├── ranking-trends.test.tsx # Ranking trends UI tests
 │   └── api.test.ts             # Express REST API integration tests
 ├── package.json
 ├── tsconfig.json
